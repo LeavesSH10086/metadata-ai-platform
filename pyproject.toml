@@ -4,6 +4,7 @@ version = "0.1.0"
 requires-python = ">=3.11,<3.13"
 dependencies = [
     "pandas",
+    "openpyxl",
     "faker",
     "langchain-google-genai",
     "langchain-core",

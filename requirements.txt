@@ -1,4 +1,6 @@
-pandasfaker
+pandas
+openpyxl
+faker
 langchain-google-genai
 langchain-core
 mcp-use
