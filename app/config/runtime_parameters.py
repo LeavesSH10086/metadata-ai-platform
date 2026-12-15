@@ -1,4 +1,4 @@
-def get_runtime_parameters(partition_batch_ts: str, banner: str,  start_date: str):
+def get_runtime_parameters(partition_batch_ts: str, banner: list,  start_date: str):
     params = {
         "source_table": "epsilon_lms_encrypted_raw.lms_point_detail",
         "partition_batch_ts": partition_batch_ts,

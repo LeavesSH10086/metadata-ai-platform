@@ -72,17 +72,17 @@ class ScenarioClassifier:
         classified_rows = []
         for row in self.summary_df.collect():
             row_dict = row.asDict()
-            scenario_name = self.classify_row(row_dict, banner)
+            scenario_name = self.classify_row(row_dict, row_dict["banner"])
             classified_rows.append(
-                Row(
-                    banner=row_dict["banner"],
-                    cardnumber=row_dict["cardnumber"],
-                    root_purchase_transnumber=row_dict[
-                        "root_purchase_transnumber"
-                    ],
-                    scenario_name=scenario_name,
-                )
-            )
+                                    Row(
+                                        banner=row_dict["banner"],
+                                        cardnumber=row_dict["cardnumber"],
+                                        root_purchase_transnumber=row_dict[
+                                            "root_purchase_transnumber"
+                                        ],
+                                        scenario_name=scenario_name,
+                                    )
+                                )
 
         # This branch represents an empty summary input. Unmatched families in
         # a non-empty input are already labeled "unclassified" above.

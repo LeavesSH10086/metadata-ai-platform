@@ -3,6 +3,7 @@ from pyspark import StorageLevel
 
 from app.util.spark.core import get_spark_session2
 from app.util.logger import LogMixin
+from app.config.runtime_parameters import get_runtime_parameters
 from app.pyspark.step0_yaml_loader import load_yaml
 from app.pyspark.step1_build_base_df import build_base_df
 from app.pyspark.step2_build_normalized_df import build_normalized_df
@@ -19,7 +20,8 @@ APP_DIR = Path(__file__).resolve().parent
 def run_engine(spark):
 
     logger.info("Loading runtime parameters and scenarios...")
-    runtime_parameters = load_yaml(APP_DIR / "metadata/runtime_parameters.yaml")
+    runtime_parameters = get_runtime_parameters(partition_batch_ts="20261210000000", 
+                                            banner=["CTR", "SEF"], start_date="2026-12-10")
     scenarios_yaml = load_yaml(APP_DIR / "metadata/scenario_classification.yaml")
     banner_yaml = load_yaml(APP_DIR / "metadata/banner_capabilities.yaml")
     output_schema = load_yaml(APP_DIR / "metadata/output_schema.yaml")

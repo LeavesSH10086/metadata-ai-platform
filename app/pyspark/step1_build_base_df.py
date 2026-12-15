@@ -18,9 +18,10 @@ def build_base_df(spark: SparkSession,
         hql_query = file.read()
 
     required_columns = ",\n    ".join(runtime_parameters["required_columns"])
+    banner = ",".join(runtime_parameters["banner"])
     query = (
         hql_query.replace("${partition_batch_ts}", f"'{runtime_parameters['partition_batch_ts']}'")
-        .replace("${banner}", runtime_parameters["banner"])
+        .replace("${banner}", banner)
         .replace("${date_col}", runtime_parameters.get("date_col", "pointdate"))
         .replace("${start_date}", str(runtime_parameters["start_date"]))
         .replace("${required_columns}", required_columns)
