@@ -938,7 +938,7 @@ scenarios:
       day_context_same_flag:
         operator: any
       final_balance:
-        operator: greater_than
+        operator: equal
         value: 0
 
 

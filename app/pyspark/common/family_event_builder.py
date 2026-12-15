@@ -15,6 +15,7 @@ def build_family_event_df(
                                     upper(trim(col("normalized_event"))).alias("normalized_event"),
                                     col("loyaltycurrency"),
                                     substring(col("pointdate"), 1, 10).alias("event_date"),
+                                    col("pointdate")
                                 )
 
     family_mapping_df = (dynamic_expansion_df.select(trim(col("banner")).alias("banner"),
