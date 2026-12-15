@@ -1,5 +1,6 @@
 from pyspark.sql import DataFrame
 from pyspark.sql.functions import col, countDistinct, max as spark_max, sum as spark_sum, when
+from pyspark.sql.window import Window
 
 
 def build_family_summary_df(family_event_df: DataFrame) -> DataFrame:
@@ -177,33 +178,56 @@ def build_family_summary_df(family_event_df: DataFrame) -> DataFrame:
                                                         how="inner")
                                                     .select(col("summary.banner").alias("banner"),
                                                             col("summary.cardnumber").alias("cardnumber"),
+                                                            col("event.pointdate").alias("pointdate"),
                                                             col("summary.root_purchase_transnumber").alias("root_purchase_transnumber"),
                                                             col("event.transnumber").alias("transnumber"),
                                                             col("event.normalized_event").alias("normalized_event"),
                                                             col("event.loyaltycurrency").alias("loyaltycurrency"))
                             )
 
-    # Compare reposted loyalty currency with the original purchase amount and
-    # label the exchange as LOWER, HIGHER, or EQUAL in value.
-    exchange_price_comparison_df = (exchange_family_events_df.groupBy("banner", "cardnumber", "root_purchase_transnumber")
-                                                         .agg(spark_sum(when(
-                                                                            (col("transnumber") == col("root_purchase_transnumber"))
-                                                                            & (col("normalized_event") == "PURCHASE"),
-                                                                            col("loyaltycurrency")
-                                                                        ).otherwise(0)
+    exchange_price_comparison_df = (exchange_family_events_df.filter(col("root_purchase_transnumber").isin('0018626121243613000000010074', '0001426121004164803000010015')
+                )
+                .groupBy("banner", "cardnumber", "root_purchase_transnumber", "pointdate", "normalized_event")
+                .agg(spark_sum(when(
+                                    (col("transnumber") == col("root_purchase_transnumber"))
+                                        & (col("normalized_event") == "PURCHASE"),
+                                    col("loyaltycurrency")
+                                ).otherwise(0)
+                            ).alias("original_purchase_loyalty_currency"),
+                     spark_sum(when(
+                                    col("normalized_event") == "REPOSTING", col("loyaltycurrency")
+                                ).otherwise(0)
+                            ).alias("reposting_loyalty_currency")
+                        )
+)
 
-                                                                    ).alias("original_purchase_loyalty_currency"),
-                                                            spark_sum(when(
-                                                                            col("normalized_event") == "REPOSTING", col("loyaltycurrency")
-                                                                            ).otherwise(0)
-                                                                    ).alias("reposting_loyalty_currency")
-                                                                )
-                                                            .withColumn("exchange_price_difference", col("reposting_loyalty_currency") - col("original_purchase_loyalty_currency"))
-                                                            .withColumn("exchange_price_comparison", when(col("exchange_price_difference") < 0, "LOWER")
-                                                                                                    .when(col("exchange_price_difference") > 0, "HIGHER")
-                                                                                                    .otherwise("EQUAL")
+    transaction_window = Window.partitionBy("banner", "cardnumber", "root_purchase_transnumber")
+
+    exchange_price_comparison_df = (exchange_price_comparison_df.withColumn("max_reposting_pointdate",
+                                                                        spark_max(
+                                                                            when(
+                                                                                col("normalized_event") == "REPOSTING",
+                                                                                col("pointdate"),
+                                                                            )
+                                                                        ).over(transaction_window)
                                                                     )
-                                                            )
+                                                                .filter(
+                                                                        (col("normalized_event") == "PURCHASE")
+                                                                        | (
+                                                                            (col("normalized_event") == "REPOSTING")
+                                                                            & (col("pointdate") == col("max_reposting_pointdate"))
+                                                                        )
+                                                                    )
+                                                                .groupBy("banner", "cardnumber", "root_purchase_transnumber")
+                                                                .agg(
+                                                                    spark_max("original_purchase_loyalty_currency").alias("original_purchase_loyalty_currency"),
+                                                                    spark_max("reposting_loyalty_currency").alias("reposting_loyalty_currency")
+                                                                )
+                                                                .withColumn("exchange_price_difference", col("reposting_loyalty_currency") - col("original_purchase_loyalty_currency"))
+                                                                .withColumn("exchange_price_comparison", when(col("exchange_price_difference") < 0, "LOWER")
+                                                                .when(col("exchange_price_difference") > 0, "HIGHER").otherwise("EQUAL"))
+                                    )
+
 
     # Add optional exchange price metrics to the common lifecycle summary;
     # non-exchange families retain null exchange-specific columns.
